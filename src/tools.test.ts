@@ -204,6 +204,23 @@ test('shows printer code inline only when no byte would be lost', async () => {
   assert.match(cpcl.content[0].text ?? '', /^! 0 200 200 210 1/);
 });
 
+test('shows EZPL and TPCL inline only when no byte would be lost', async () => {
+  const graphicEzpl = Buffer.concat([Buffer.from('^L\r\nQ0,0,1,2\r\n'), Buffer.from([0xff, 0x00]), Buffer.from('\r\nE\r\n')]);
+  const plainTpcl = '{D0285,0255,0255|}\r\n{C|}\r\n{PV01;0013,0038,0035,0035,A,00,B=Hi|}\r\n';
+  // A command whose data holds `|` is framed ESC ... LF NUL instead of braces.
+  const framedTpcl = '{C|}\r\n\x1bPV01;0013,0038,0035,0035,A,00,B=a|b\n\x00\r\n';
+  const { call } = setup({ responses: [{ body: graphicEzpl }, { body: plainTpcl }, { body: framedTpcl }] });
+
+  const ezpl = await call('convert_label', { source_format: 'zpl', target_format: 'ezpl', content: '^XA^XZ' });
+  const plain = await call('convert_label', { source_format: 'zpl', target_format: 'tpcl', content: '^XA^XZ' });
+  const framed = await call('convert_label', { source_format: 'zpl', target_format: 'tpcl', content: '^XA^XZ' });
+
+  assert.match(ezpl.content[0].text ?? '', /base64-encoded because it holds raw bytes/);
+  assert.ok((ezpl.content[0].text ?? '').endsWith(graphicEzpl.toString('base64')));
+  assert.equal(plain.content[0].text, plainTpcl);
+  assert.ok((framed.content[0].text ?? '').endsWith(Buffer.from(framedTpcl).toString('base64')));
+});
+
 test('returns PNG output as an image, and notes the watermark when anonymous', async () => {
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
   const { call } = setup({ env: {}, responses: [{ body: png, headers: { 'content-type': 'image/png' } }] });
@@ -258,7 +275,9 @@ test('offers every 2.0 format, and no source-only format as a target', () => {
   for (const source of ['esclabel', 'fingerprint', 'ezpl', 'cpcl', 'tpcl', 'nlbl', 'lbl', 'btw', 'dymo', 'url']) {
     assert.ok(parse(source, 'zpl'), source);
   }
-  assert.ok(parse('zpl', 'cpcl'));
+  for (const target of ['cpcl', 'ezpl', 'tpcl']) {
+    assert.ok(parse('zpl', target), target);
+  }
   assert.ok(!parse('zpl', 'url'));
   assert.ok(!parse('zpl', 'jpg'));
   assert.ok(!parse('zpl', 'btw'));

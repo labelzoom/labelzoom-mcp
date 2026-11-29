@@ -27,10 +27,15 @@ const TEXT_TARGETS = new Set<TargetFormat>(['zpl', 'cpcl', 'xml', 'json']);
 
 /**
  * Printer languages that come back as `text/plain` but can carry raw bytes: EPL's `GW` and
- * TSPL's `BITMAP` inline a bitmap, IPL frames commands in STX/ETX, DPL starts with STX, and SBPL
- * prefixes every command with ESC. They are shown inline only when the output has none of that.
+ * TSPL's `BITMAP` inline a bitmap, IPL frames commands in STX/ETX, DPL starts with STX, SBPL
+ * prefixes every command with ESC, and EZPL's `Q` graphic is raw binary. They are shown inline
+ * only when the output has none of that.
+ *
+ * TPCL is here too, although it writes graphics as hex: a command whose data holds `|` or `}` is
+ * framed with ESC and NUL, and GS1 data carries GS. Those decode intact but don't survive being
+ * copied out of a chat, so that output goes out as base64.
  */
-const MAYBE_BINARY_TARGETS = new Set<TargetFormat>(['epl', 'ipl', 'tspl', 'dpl', 'sbpl']);
+const MAYBE_BINARY_TARGETS = new Set<TargetFormat>(['epl', 'ipl', 'tspl', 'dpl', 'sbpl', 'ezpl', 'tpcl']);
 
 export const isTextTarget = (format: TargetFormat): boolean => TEXT_TARGETS.has(format);
 
