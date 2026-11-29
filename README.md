@@ -62,7 +62,7 @@ set.
 | `print_label` | Sends a document to a Cloud Print printer, converting it to the printer's language on the way |
 | `print_template` | Fills a published Print Template with data and prints it, one label per record |
 | `get_print_job` | Looks up a print job to see whether it printed |
-| `get_print_quota` | Shows your plan's printer and daily job limits, and when the daily count resets |
+| `get_print_quota` | Shows your plan's agent, printer and daily job limits, what's used, and when the daily count resets |
 
 ### Documents
 
@@ -152,8 +152,8 @@ npm run typecheck
 `src/tools.ts` registers the tools, `src/client.ts` builds the SDK client from the environment,
 `src/formats.ts` decides how documents travel in a tool call, and `src/index.ts` is the stdio entry point.
 
-To release, publish a GitHub Release tagged `vX.Y.Z` that matches `package.json`. The publish workflow
-tests the build and publishes it to npm with provenance.
+To release, publish a GitHub Release tagged `vX.Y.Z`. The version comes from the tag, and `package.json`
+keeps a `0.0.0-dev` placeholder. The publish workflow tests the build and publishes it to npm with provenance.
 
 ## License
 
