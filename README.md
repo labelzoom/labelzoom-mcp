@@ -76,14 +76,15 @@ The tools that take a document read it from `content` or from a file at `input_p
   URL, but you can't print one.
 
 `convert_label` returns text output inline. It writes binary output to `output_path` when you give one,
-and returns it as base64 otherwise. EPL, IPL, TSPL, DPL and SBPL output can contain raw bytes, such as an
-inline bitmap. That output comes back inline only when it has none, and as base64 when it does.
+and returns it as base64 otherwise. EPL, IPL, TSPL, DPL, SBPL, EZPL and TPCL output can contain raw bytes,
+such as an inline bitmap or a control character. That output comes back inline only when it has none, and
+as base64 when it does.
 
 ### Formats
 
 | Kind | Sources | Targets |
 | --- | --- | --- |
-| Printer languages | `zpl` `epl` `ipl` `tspl` `dpl` `sbpl` `cpcl` `esclabel` `fingerprint` `ezpl` `tpcl` | `zpl` `epl` `ipl` `tspl` `dpl` `sbpl` `cpcl` |
+| Printer languages | `zpl` `epl` `ipl` `tspl` `dpl` `sbpl` `cpcl` `esclabel` `fingerprint` `ezpl` `tpcl` | `zpl` `epl` `ipl` `tspl` `dpl` `sbpl` `cpcl` `ezpl` `tpcl` |
 | Label design files | `nlbl` `lbl` (NiceLabel), `btw` (BarTender), `dymo` (DYMO) | None |
 | Documents and images | `pdf` `png` `bmp` `gif` `jpeg` `jpg` | `pdf` `png` `bmp` `gif` `jpeg` |
 | LabelZoom | `xml` `json` | `xml` `json` |
