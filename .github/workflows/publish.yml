@@ -48,7 +48,7 @@ jobs:
           # No `cache: npm` here, unlike ci.yml: a restored cache is attacker-influenced input,
           # and anything it planted would be signed into the published package's provenance.
 
-      # Trusted publishing needs npm >= 11.5.1. Node 24 bundles a new enough npm, so nothing is
+      # Trusted publishing needs npm >= 11.5.1. Node 26 bundles a new enough npm, so nothing is
       # installed; asserted so a regression shows up here rather than as an auth failure.
       - name: Verify npm supports trusted publishing
         run: |
