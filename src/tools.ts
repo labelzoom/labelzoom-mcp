@@ -22,6 +22,7 @@ import {
   type SourceFormat,
   type TargetFormat,
 } from './formats.js';
+import type { ApiAccess } from './client.js';
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
 type ToolResult = { content: Content[]; isError?: boolean };
@@ -244,7 +245,7 @@ const WATERMARK_NOTE =
 
 // --- Tools --------------------------------------------------------------------------------------
 
-export function registerTools(server: McpServer, client: LabelZoomClient): void {
+export function registerTools(server: McpServer, client: LabelZoomClient, api: ApiAccess): void {
   server.registerTool(
     'convert_label',
     {
@@ -485,6 +486,56 @@ export function registerTools(server: McpServer, client: LabelZoomClient): void 
       try {
         requireKey(client);
         return json(await client.getPrintQuota());
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+  server.registerTool(
+    'list_printers',
+    {
+      title: 'List Cloud Print printers',
+      description:
+        'List the printers connected to this LabelZoom account through Cloud Print, with their IDs and ' +
+        'status. Call this to find the printer_id for print_label and print_template.',
+      inputSchema: {},
+    },
+    async (): Promise<ToolResult> => {
+      try {
+        requireKey(client);
+        const response = await api.fetch(`${api.baseUrl}/api/v3/printers`, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${api.apiKey}`,
+            'User-Agent': api.userAgent,
+          },
+        });
+        if (response.status === 401 || response.status === 403) {
+          return {
+            content: [text(
+              'LabelZoom refused to list printers. Listing printers needs an API key with the print ' +
+              'scope: create one in the API Access section of your LabelZoom dashboard and set it as ' +
+              'LABELZOOM_API_KEY.',
+            )],
+            isError: true,
+          };
+        }
+        if (!response.ok) {
+          return { content: [text(`LabelZoom returned HTTP ${response.status} listing printers.`)], isError: true };
+        }
+        const body = await response.json() as { printers?: Array<Record<string, unknown>> };
+        const printers = (body.printers ?? []).map((p) => ({
+          id: p.id,
+          name: p.name,
+          status: p.status,
+          connectionType: p.connection_type,
+          lastStatusDate: p.last_status_date,
+        }));
+        if (printers.length === 0) {
+          return { content: [text('No printers are connected. Add one with the LabelZoom print agent, then try again.')] };
+        }
+        return json({ printers });
       } catch (error) {
         return errorResult(error);
       }

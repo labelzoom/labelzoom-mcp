@@ -2,12 +2,55 @@
 
 An [MCP](https://modelcontextprotocol.io) server for [LabelZoom](https://www.labelzoom.com). It lets
 Claude and other MCP clients convert barcode labels between formats, render a label to an image and
-look at it, and print labels with LabelZoom Cloud Print. It's published to npm as `@labelzoom/mcp`.
+look at it, and print labels with LabelZoom Cloud Print.
 
 Rendering is the part that changes how label work goes: the assistant can check that ZPL produces the
 label you meant, instead of reasoning about the code blind.
 
-## Install
+You can use LabelZoom's MCP server in two ways:
+
+| | Hosted server | This package (`@labelzoom/mcp`) |
+| --- | --- | --- |
+| Address | `https://mcp.labelzoom.com/mcp` | Runs on your computer over stdio |
+| Sign-in | Your LabelZoom account, in the browser | An API key in an environment variable |
+| Install | Nothing | Node.js 20 or later |
+| Files | Label code and documents in the conversation | Also reads and writes files on your computer (`input_path`, `output_path`) |
+
+Start with the hosted server. Use this package when the assistant needs to read or write local files,
+or when your client only runs local (stdio) servers.
+
+## Connect to the hosted server
+
+The hosted server needs no install and no API key. You sign in with your LabelZoom account and choose
+what the assistant can do. Converting is always allowed; printing is a checkbox on the sign-in page,
+off unless you turn it on.
+
+### Claude
+
+1. In Claude, open **Settings** > **Connectors**.
+1. Click **Add custom connector**.
+1. Enter `https://mcp.labelzoom.com/mcp` as the URL, and click **Add**.
+1. Click **Connect**, and sign in to LabelZoom.
+
+### Claude Code
+
+1. Add the server:
+
+   ```sh
+   claude mcp add --transport http labelzoom https://mcp.labelzoom.com/mcp
+   ```
+
+1. In Claude Code, run `/mcp`, select `labelzoom`, and sign in to LabelZoom.
+
+### Other clients
+
+Add `https://mcp.labelzoom.com/mcp` as a remote MCP server that uses Streamable HTTP. The server
+supports OAuth sign-in, so a client that supports it prompts you to sign in.
+
+To disconnect an assistant, click **Disconnect app** next to it under **Connected apps** in your
+[LabelZoom dashboard](https://www.labelzoom.com/dashboard).
+
+## Install the local package
 
 You need Node.js 20 or later.
 
@@ -54,6 +97,9 @@ set.
 
 ## Tools
 
+Both servers offer the same tools. On the hosted server, documents come from the conversation rather
+than from files, so `input_path` and `output_path` are local only.
+
 | Tool | What it does |
 | --- | --- |
 | `render_label_preview` | Renders a label to a PNG and returns it as an image, so the assistant can see it |
@@ -61,6 +107,7 @@ set.
 | `list_conversion_formats` | Lists the formats, which sources take `sourceDpi`, and whether a key is set |
 | `print_label` | Sends a document to a Cloud Print printer, converting it to the printer's language on the way |
 | `print_template` | Fills a published Print Template with data and prints it, one label per record |
+| `list_printers` | Lists your Cloud Print printers, with their IDs and status |
 | `get_print_job` | Looks up a print job to see whether it printed |
 | `get_print_quota` | Shows your plan's printer and daily job limits, and when the daily count resets |
 
@@ -114,8 +161,9 @@ A print takes the document options and `rotation`. The printer decides the outpu
 
 ### Printing
 
-Printing needs a printer connected through [LabelZoom Cloud Print](https://www.labelzoom.com/cloud-print)
-and an API key with the `print` scope. Copy the printer's ID from the dashboard.
+Printing needs a printer connected through [LabelZoom Cloud Print](https://www.labelzoom.com/cloud-print).
+On the hosted server, allow printing when you sign in. With this package, use an API key with the
+`print` scope. The assistant finds the printer's ID with `list_printers`.
 
 - **Accepted is not printed.** A job starts out `dispatched` or `queued`. Only `completed` means the label
   came out of the printer, so use `get_print_job` to follow it.
