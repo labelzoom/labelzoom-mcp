@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { VERSION, createClient } from './client.js';
+import { VERSION, createApiAccess, createClient } from './client.js';
 import { registerTools } from './tools.js';
 
 interface Recorded {
@@ -54,7 +54,8 @@ function setup(options: { env?: NodeJS.ProcessEnv; responses?: Scripted[]; maxRe
     });
   }) as typeof fetch;
 
-  const client = createClient(options.env ?? { LABELZOOM_API_KEY: 'lz_test_key' }, {
+  const env = options.env ?? { LABELZOOM_API_KEY: 'lz_test_key' };
+  const client = createClient(env, {
     fetch: fetchStub,
     useJitter: false,
     sleep: async () => {},
@@ -67,7 +68,7 @@ function setup(options: { env?: NodeJS.ProcessEnv; responses?: Scripted[]; maxRe
       tools[name] = { config, handler };
     },
   } as unknown as McpServer;
-  registerTools(server, client);
+  registerTools(server, client, createApiAccess(env, fetchStub));
 
   const call = (name: string, args: Record<string, unknown> = {}) => tools[name].handler(args);
   return { requests, call, tools };
@@ -390,6 +391,46 @@ test('prints a template batch as one array with one key', async () => {
     remaining: 1,
     message: 'Resubmit the remaining 1.',
   });
+});
+
+test('lists printers with the key, mapped to the tool\'s field names', async () => {
+  const { requests, call } = setup({
+    env: { LABELZOOM_API_KEY: 'lz_test_key', LABELZOOM_API_BASE_URL: 'https://api.example.test/' },
+    responses: [{
+      body: '{"printers":[{"id":"p1","name":"Dock 1","status":"online","connection_type":"usb","last_status_date":"2026-12-01T00:00:00.000Z","agent_id":"a1"}]}',
+      headers: { 'content-type': 'application/json' },
+    }],
+  });
+  const result = await call('list_printers');
+
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(requests.map((r) => `${r.method} ${r.url.origin}${r.url.pathname}`), ['GET https://api.example.test/api/v3/printers']);
+  assert.equal(requests[0].headers.authorization, 'Bearer lz_test_key');
+  assert.match(requests[0].headers['user-agent'], new RegExp(`labelzoom-mcp/${VERSION.replace(/[.]/g, '\\.')}`));
+  assert.deepEqual(JSON.parse(textOf(result)), {
+    printers: [{ id: 'p1', name: 'Dock 1', status: 'online', connectionType: 'usb', lastStatusDate: '2026-12-01T00:00:00.000Z' }],
+  });
+});
+
+test('list_printers says when no printer is connected', async () => {
+  const { call } = setup({ responses: [{ body: '{"printers":[]}', headers: { 'content-type': 'application/json' } }] });
+  const result = await call('list_printers');
+  assert.equal(result.isError, undefined);
+  assert.match(textOf(result), /No printers are connected/);
+});
+
+test('list_printers explains a key without the print scope', async () => {
+  const { call } = setup({ responses: [{ status: 403, body: '{"error":"forbidden"}', headers: { 'content-type': 'application/json' } }] });
+  const result = await call('list_printers');
+  assert.equal(result.isError, true);
+  assert.match(textOf(result), /print scope/);
+});
+
+test('list_printers needs a key and sends nothing without one', async () => {
+  const { requests, call } = setup({ env: {} });
+  const result = await call('list_printers');
+  assert.equal(result.isError, true);
+  assert.equal(requests.length, 0);
 });
 
 test('gets a job and the print quota', async () => {
