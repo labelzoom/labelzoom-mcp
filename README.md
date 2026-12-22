@@ -22,15 +22,15 @@ or when your client only runs local (stdio) servers.
 ## Connect to the hosted server
 
 The hosted server needs no install and no API key. You sign in with your LabelZoom account and choose
-what the assistant can do. Converting is always allowed; printing is a checkbox on the sign-in page,
-off unless you turn it on.
+what the assistant can do. Converting is always allowed. Printing is off unless you select **Print labels**
+on the sign-in page.
 
 ### Claude
 
-1. In Claude, open **Settings** > **Connectors**.
-1. Click **Add custom connector**.
-1. Enter `https://mcp.labelzoom.com/mcp` as the URL, and click **Add**.
-1. Click **Connect**, and sign in to LabelZoom.
+1. In Claude, open **Settings** > **Connectors**, and click **Add custom connector**.
+1. Paste `https://mcp.labelzoom.com/mcp` as the server URL.
+1. Sign in to LabelZoom in the window that opens. To let the assistant print, select **Print labels**.
+   Then click **Allow**.
 
 ### Claude Code
 
@@ -40,7 +40,7 @@ off unless you turn it on.
    claude mcp add --transport http labelzoom https://mcp.labelzoom.com/mcp
    ```
 
-1. In Claude Code, run `/mcp`, select `labelzoom`, and sign in to LabelZoom.
+1. In Claude Code, run `/mcp`, select `labelzoom`, and sign in to LabelZoom in your browser.
 
 ### Other clients
 
